@@ -1,0 +1,182 @@
+{
+  "v1_viewport_bounds_px": {
+    "y_top": 594,
+    "y_bottom": 1201,
+    "height": 607,
+    "width": 1080
+  },
+  "v2_viewport_bounds_px": {
+    "y_top": 640,
+    "y_bottom": 1179,
+    "height": 539,
+    "width": 1080
+  },
+  "v1_16x9_artwork_color": {
+    "avg_luminance_pct": 33.7,
+    "p10_shadow_pct": 7.8,
+    "p50_midtone_pct": 26.3,
+    "p90_highlight_pct": 70.6,
+    "contrast_span_p90_p10": 62.7,
+    "avg_saturation_pct": 51.0,
+    "avg_lab_a": 12.75,
+    "avg_lab_b": 8.87,
+    "palette": [
+      {
+        "hex": "#24182B",
+        "rgb": [
+          36,
+          24,
+          43
+        ],
+        "pct": 29.6
+      },
+      {
+        "hex": "#4E2E2F",
+        "rgb": [
+          78,
+          46,
+          47
+        ],
+        "pct": 21.3
+      },
+      {
+        "hex": "#7A4D37",
+        "rgb": [
+          122,
+          77,
+          55
+        ],
+        "pct": 14.1
+      },
+      {
+        "hex": "#A17449",
+        "rgb": [
+          161,
+          116,
+          73
+        ],
+        "pct": 12.2
+      },
+      {
+        "hex": "#C3925F",
+        "rgb": [
+          195,
+          146,
+          95
+        ],
+        "pct": 9.0
+      },
+      {
+        "hex": "#413A5F",
+        "rgb": [
+          65,
+          58,
+          95
+        ],
+        "pct": 6.1
+      },
+      {
+        "hex": "#EBBC84",
+        "rgb": [
+          235,
+          188,
+          132
+        ],
+        "pct": 5.0
+      },
+      {
+        "hex": "#F3E9D1",
+        "rgb": [
+          243,
+          233,
+          209
+        ],
+        "pct": 2.8
+      }
+    ]
+  },
+  "v2_16x9_artwork_color": {
+    "avg_luminance_pct": 51.7,
+    "p10_shadow_pct": 18.4,
+    "p50_midtone_pct": 51.0,
+    "p90_highlight_pct": 83.9,
+    "contrast_span_p90_p10": 65.5,
+    "avg_saturation_pct": 41.4,
+    "avg_lab_a": 9.23,
+    "avg_lab_b": 12.92,
+    "palette": [
+      {
+        "hex": "#4B3535",
+        "rgb": [
+          75,
+          53,
+          53
+        ],
+        "pct": 24.5
+      },
+      {
+        "hex": "#953B28",
+        "rgb": [
+          149,
+          59,
+          40
+        ],
+        "pct": 18.8
+      },
+      {
+        "hex": "#DDCFAD",
+        "rgb": [
+          221,
+          207,
+          173
+        ],
+        "pct": 14.1
+      },
+      {
+        "hex": "#969C99",
+        "rgb": [
+          150,
+          156,
+          153
+        ],
+        "pct": 13.0
+      },
+      {
+        "hex": "#9ABDCB",
+        "rgb": [
+          154,
+          189,
+          203
+        ],
+        "pct": 10.6
+      },
+      {
+        "hex": "#6F6B71",
+        "rgb": [
+          111,
+          107,
+          113
+        ],
+        "pct": 8.9
+      },
+      {
+        "hex": "#AB7D4C",
+        "rgb": [
+          171,
+          125,
+          76
+        ],
+        "pct": 5.7
+      },
+      {
+        "hex": "#E9B743",
+        "rgb": [
+          233,
+          183,
+          67
+        ],
+        "pct": 4.5
+      }
+    ]
+  }
+}

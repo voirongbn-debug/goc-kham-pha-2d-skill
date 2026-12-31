@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<title>Góc Khám Phá 2D — Lý Thường Kiệt (1077)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #1A1216; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<canvas id="stage" width="1920" height="1080"></canvas>
+<script>
+window.__TIMINGS = window.__TIMINGS || {
+  total_duration: 69.21,
+  shots: [
+    { id: "s01", shot_start: 0.00,  shot_end: 9.13  },
+    { id: "s02", shot_start: 9.13,  shot_end: 20.43 },
+    { id: "s03", shot_start: 20.43, shot_end: 31.34 },
+    { id: "s04", shot_start: 31.34, shot_end: 41.88 },
+    { id: "s05", shot_start: 41.88, shot_end: 52.84 },
+    { id: "s06", shot_start: 52.84, shot_end: 69.21 }
+  ]
+};
+
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+const W = 1920, H = 1080;
+
+const PAL = {
+  ink: "#1A1412",
+  bgDark: "#24182B",
+  pillar: "#4E2E2F",
+  pillarLight: "#7A4D37",
+  wood: "#A17449",
+  woodLight: "#C3925F",
+  parchment: "#DDCFAD",
+  parchmentBright: "#F3E9D1",
+  gold: "#E9B743",
+  goldBright: "#F4D35E",
+  red: "#953B28",
+  redBright: "#C93B2B",
+  skin: "#E6C29F",
+  lantern: "#FFE599",
+  sky: "#9ABDCB",
+  river: "#6FA3BA",
+  stone: "#969C99",
+  grass: "#6E854B",
+  grassDark: "#4B6132"
+};
+
+const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOutCubic = t => 1 - Math.pow(1 - clamp(t), 3);
+const easeOutBack = (t, s = 1.55) => { t = clamp(t); return 1 + (s + 1) * Math.pow(t - 1, 3) + s * Math.pow(t - 1, 2); };
+
+const DUST = Array.from({ length: 26 }, (_, i) => ({
+  x: (i * 419.7) % W, y: (i * 233.1) % H, r: 2.5 + (i % 4) * 1.4,
+  vx: (i % 2 === 0 ? 1 : -1) * (5 + (i % 4) * 2.5), vy: -(4 + (i % 5) * 2), ph: i * 0.8
+}));
+
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawText(text, x, y, font, fill, stroke = PAL.ink, sw = 7, align = "center") {
+  ctx.save();
+  ctx.font = font; ctx.textAlign = align; ctx.textBaseline = "middle";
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  if (sw > 0) { ctx.lineWidth = sw; ctx.strokeStyle = stroke; ctx.strokeText(text, x, y); }
+  ctx.fillStyle = fill; ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+// === 1:1 AUTHENTIC GÓC KHÁM PHÁ CHARACTER RIG (Warm Espresso #36251F Thick Ink, Shield Face, Big Winged Almond Eyes + Dual Catchlights, Trapezoid Brows, Angular L-Nose, Lip-Sync Teeth Mouth, Arching Split Mustache + Spear Beard, Deep V-Collar & Soft Tube Arms) ===
+function drawChibi(cx, cy, role, scale = 1, mood = "stern", t = 0) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  const bob = Math.sin(t * 2.8 + cx * 0.01) * 2.4;
+  const shake = mood === "scared" ? Math.sin(t * 34 + cx) * 3.8 : 0;
+  ctx.translate(shake, bob);
+  // Base unit scaled cleanly from 1:1 master rig (0.28x of 900px master = ~185px tall hero)
+  const s = scale * 0.30;
+  ctx.scale(s, s);
+  const INK = "#36251F";
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.strokeStyle = INK;
+
+  // Soft ground shadow
+  ctx.fillStyle = "rgba(0,0,0,0.28)";
+  ctx.beginPath(); ctx.ellipse(0, 355, 165, 36, 0, 0, Math.PI * 2); ctx.fill();
+
+  // --- 1. TORSO, DEEP V-COLLAR & WAIST SASH ---
+  const robeCol = role === "ltk" ? "#A63429" : (role === "dv_soldier" ? "#8E4A32" : "#445B70");
+  const beltCol = role === "ltk" ? "#5E231A" : (role === "dv_soldier" ? "#52311E" : "#283645");
+  ctx.lineWidth = 9.5;
+  ctx.fillStyle = robeCol;
+  ctx.beginPath();
+  ctx.moveTo(-115, 74);
+  ctx.quadraticCurveTo(-152, 132, -148, 350);
+  ctx.lineTo(148, 350);
+  ctx.quadraticCurveTo(152, 132, 115, 74);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Subtle side robe shadow
+  ctx.fillStyle = "rgba(40, 20, 14, 0.16)";
+  ctx.beginPath(); ctx.moveTo(-136, 120); ctx.lineTo(-90, 120); ctx.lineTo(-94, 344); ctx.lineTo(-142, 344); ctx.closePath(); ctx.fill();
+
+  // Waist Sash Belt
+  ctx.fillStyle = beltCol; ctx.lineWidth = 8.5;
+  ctx.beginPath();
+  ctx.moveTo(-146, 255); ctx.quadraticCurveTo(0, 282, 146, 255);
+  ctx.lineTo(148, 300); ctx.quadraticCurveTo(0, 326, -148, 300); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Deep V-Collar Inner Cream Tunic
+  ctx.fillStyle = "#E8D5B7"; ctx.lineWidth = 8.5;
+  ctx.beginPath();
+  ctx.moveTo(-48, 66); ctx.quadraticCurveTo(-36, 142, 0, 202); ctx.quadraticCurveTo(36, 142, 48, 66); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Gold armor medallion for LTK or Song chest badge
+  if (role === "ltk") {
+    ctx.fillStyle = PAL.gold;
+    ctx.beginPath(); ctx.arc(0, 212, 46, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = PAL.redBright;
+    ctx.beginPath(); ctx.arc(0, 212, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = PAL.goldBright;
+    rr(-32, 260, 64, 42, 10); ctx.fill(); ctx.stroke();
+  } else if (role === "song_soldier") {
+    ctx.fillStyle = PAL.gold;
+    ctx.beginPath(); ctx.arc(0, 198, 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    drawText("宋", 0, 202, "bold 46px Arial", INK, "", 0);
+  }
+
+  // --- 2. SOFT CURVED TUBE ARMS (Authentic 1:1 Góc Khám Phá) ---
+  ctx.fillStyle = robeCol; ctx.strokeStyle = INK; ctx.lineWidth = 9.5;
+  // Left hanging curved arm
+  ctx.beginPath();
+  ctx.moveTo(-98, 92);
+  ctx.bezierCurveTo(-184, 118, -204, 248, -170, 314);
+  ctx.bezierCurveTo(-150, 346, -108, 336, -104, 294);
+  ctx.bezierCurveTo(-114, 240, -104, 174, -68, 134);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-98, 92);
+  ctx.bezierCurveTo(-184, 118, -204, 248, -170, 314);
+  ctx.bezierCurveTo(-150, 346, -108, 336, -104, 294);
+  ctx.bezierCurveTo(-114, 240, -104, 174, -68, 134);
+  ctx.stroke();
+
+  // Right arm (with brush / spear / raised scared or calm hanging)
+  if (role === "ltk" && mood === "writing") {
+    // Bamboo calligraphy brush
+    ctx.save(); ctx.translate(182, 48); ctx.rotate(0.08 + Math.sin(t * 4.5) * 0.06);
+    ctx.fillStyle = "#C9A155"; ctx.strokeStyle = INK; ctx.lineWidth = 7;
+    rr(-10, -155, 20, 320, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(-10, -155); ctx.lineTo(0, -198); ctx.lineTo(10, -155); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // Curved U-hook right arm gripping brush
+    ctx.fillStyle = robeCol; ctx.strokeStyle = INK; ctx.lineWidth = 9.5;
+    ctx.beginPath();
+    ctx.moveTo(86, 102); ctx.bezierCurveTo(126, 140, 144, 176, 174, 150);
+    ctx.bezierCurveTo(202, 126, 232, 150, 222, 192); ctx.bezierCurveTo(212, 240, 156, 264, 106, 242); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  } else if (role === "dv_soldier") {
+    const raise = mood === "cheer" ? -85 + Math.sin(t * 9 + cx) * 24 : 0;
+    ctx.strokeStyle = "#6E4728"; ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.moveTo(188, 320 + raise); ctx.lineTo(188, -220 + raise); ctx.stroke();
+    ctx.fillStyle = "#E4ECF2"; ctx.strokeStyle = INK; ctx.lineWidth = 7.5;
+    ctx.beginPath(); ctx.moveTo(166, -195 + raise); ctx.lineTo(188, -295 + raise); ctx.lineTo(210, -195 + raise); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = robeCol; ctx.lineWidth = 9.5;
+    ctx.beginPath();
+    ctx.moveTo(86, 102); ctx.bezierCurveTo(126, 140, 144, 176 + raise * 0.4, 174, 150 + raise * 0.4);
+    ctx.bezierCurveTo(202, 126 + raise * 0.4, 232, 150 + raise * 0.4, 222, 192 + raise * 0.4);
+    ctx.bezierCurveTo(212, 240 + raise * 0.4, 156, 264 + raise * 0.4, 106, 242); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  } else {
+    // Hanging right arm mirrored
+    ctx.beginPath();
+    ctx.moveTo(98, 92);
+    ctx.bezierCurveTo(184, 118, 204, 248, 170, 314);
+    ctx.bezierCurveTo(150, 346, 108, 336, 104, 294);
+    ctx.bezierCurveTo(114, 240, 104, 174, 68, 134);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(98, 92);
+    ctx.bezierCurveTo(184, 118, 204, 248, 170, 314);
+    ctx.bezierCurveTo(150, 346, 108, 336, 104, 294);
+    ctx.bezierCurveTo(114, 240, 104, 174, 68, 134);
+    ctx.stroke();
+  }
+
+  // --- 3. ROUNDED EARS ---
+  ctx.fillStyle = "#C99663"; ctx.lineWidth = 9.5;
+  ctx.beginPath(); ctx.ellipse(-152, -74, 32, 42, -0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(152, -74, 32, 42, 0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "rgba(110, 66, 36, 0.25)";
+  ctx.beginPath(); ctx.ellipse(-148, -74, 14, 22, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(148, -74, 14, 22, 0, 0, Math.PI * 2); ctx.fill();
+
+  // --- 4. SOFT SHIELD FACE SILHOUETTE (Slightly taller + tapered chin) ---
+  ctx.fillStyle = "#CE9C68"; ctx.strokeStyle = INK; ctx.lineWidth = 9.5;
+  ctx.beginPath();
+  ctx.moveTo(0, -225);
+  ctx.bezierCurveTo(118, -225, 146, -168, 142, -74);
+  ctx.bezierCurveTo(138, 14, 74, 90, 0, 96);
+  ctx.bezierCurveTo(-74, 90, -138, 14, -142, -74);
+  ctx.bezierCurveTo(-146, -168, -118, -225, 0, -225);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Warm right-side face shading
+  ctx.fillStyle = "rgba(130, 74, 38, 0.16)";
+  ctx.beginPath();
+  ctx.moveTo(106, -185); ctx.bezierCurveTo(142, -144, 138, 8, 48, 82);
+  ctx.bezierCurveTo(92, 24, 108, -80, 106, -185); ctx.fill();
+
+  // Forehead wrinkle + Nasolabial lines for Lý Thường Kiệt
+  if (role === "ltk") {
+    ctx.strokeStyle = "rgba(96, 56, 32, 0.55)"; ctx.lineWidth = 4.2;
+    ctx.beginPath(); ctx.moveTo(-64, -184); ctx.quadraticCurveTo(0, -196, 64, -184); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-58, -10); ctx.quadraticCurveTo(-82, 20, -78, 44); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(58, -10); ctx.quadraticCurveTo(82, 20, 78, 44); ctx.stroke();
+  }
+
+  // --- 5. HEADGEAR / HAIR CAP (Fitted cleanly like original topknot/helmet!) ---
+  ctx.strokeStyle = INK; ctx.lineWidth = 9.5;
+  if (role === "ltk") {
+    // Hair cap + Ly Dynasty Gold-Red General Crown/Topknot Helmet
+    ctx.fillStyle = "#5D524D";
+    ctx.beginPath();
+    ctx.moveTo(-144, -130); ctx.bezierCurveTo(-152, -242, -76, -268, 0, -268);
+    ctx.bezierCurveTo(76, -268, 152, -242, 144, -130); ctx.quadraticCurveTo(0, -176, -144, -130); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Gold-plated helmet crown + red band + red plume
+    ctx.fillStyle = "#D49E38";
+    ctx.beginPath(); ctx.moveTo(-64, -250); ctx.bezierCurveTo(-72, -356, 72, -356, 64, -250); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = PAL.redBright;
+    rr(-72, -274, 144, 34, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = PAL.redBright;
+    ctx.beginPath(); ctx.ellipse(0, -372, 24, 38, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Sheen highlights
+    ctx.strokeStyle = "rgba(255, 245, 232, 0.30)"; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(-108, -184); ctx.quadraticCurveTo(-60, -228, -24, -232); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(24, -232); ctx.quadraticCurveTo(64, -228, 108, -184); ctx.stroke();
+  } else if (role === "dv_soldier") {
+    // Hair cap + Conical Dai Viet Soldier Hat (Nón chóp)
+    ctx.fillStyle = "#3E3430";
+    ctx.beginPath(); ctx.moveTo(-144, -132); ctx.bezierCurveTo(-148, -232, 148, -232, 144, -132); ctx.quadraticCurveTo(0, -168, -144, -132); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#9C7446";
+    ctx.beginPath(); ctx.moveTo(-195, -172); ctx.lineTo(0, -345); ctx.lineTo(195, -172); ctx.quadraticCurveTo(0, -146, -195, -172); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = PAL.redBright;
+    ctx.beginPath(); ctx.arc(0, -348, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else {
+    // Song Iron Helmet
+    ctx.fillStyle = "#485869";
+    ctx.beginPath();
+    ctx.moveTo(-148, -136); ctx.bezierCurveTo(-156, -280, 156, -280, 148, -136); ctx.quadraticCurveTo(0, -176, -148, -136); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#2E3A47"; rr(-154, -172, 308, 34, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = PAL.gold; ctx.beginPath(); ctx.arc(0, -282, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  // --- 6. ICONIC BIG WINGED ALMOND EYES + DUAL CATCHLIGHTS ---
+  const blink = Math.sin(t * 1.45 + cx * 0.03) > 0.97 ? 0.14 : 1;
+  [-64, 64].forEach((ex, idx) => {
+    const dir = idx === 0 ? -1 : 1;
+    ctx.save();
+    ctx.translate(ex, -80);
+    ctx.scale(1, blink);
+    // Upper eyelid crease
+    ctx.strokeStyle = INK; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(-44 * dir, -10); ctx.quadraticCurveTo(0, -48, 46 * dir, -14); ctx.stroke();
+    // Almond sclera
+    ctx.fillStyle = "#FAF6EE"; ctx.strokeStyle = INK; ctx.lineWidth = 7.5;
+    const hY = mood === "scared" ? 42 : 34;
+    ctx.beginPath();
+    ctx.moveTo(-48, 2); ctx.bezierCurveTo(-24, -hY, 24, -hY, 48, 2); ctx.bezierCurveTo(24, hY, -24, hY, -48, 2); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Winged outer lash flick
+    ctx.beginPath(); ctx.moveTo(dir * 44, 0); ctx.quadraticCurveTo(dir * 54, -4, dir * 58, -12); ctx.stroke();
+    // Honey-brown iris + dark pupil + 2 white catchlights
+    const ir = mood === "scared" ? 16 : 24;
+    ctx.fillStyle = "#7D5231"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(dir * -2, 0, ir, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#2E1C14";
+    ctx.beginPath(); ctx.arc(dir * -2, 0, ir * 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath(); ctx.arc(dir * -2 - ir * 0.36, -ir * 0.36, ir * 0.30, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(dir * -2 + ir * 0.32, ir * 0.32, ir * 0.17, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
+
+  if (mood === "scared") {
+    ctx.fillStyle = "#76C7F0"; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(106, -155); ctx.quadraticCurveTo(132, -110, 106, -95); ctx.quadraticCurveTo(80, -110, 106, -155); ctx.fill(); ctx.stroke();
+  }
+
+  // --- 7. THICK FILLED TRAPEZOID EYEBROWS ---
+  ctx.fillStyle = role === "ltk" ? "#8C847E" : "#382E2A";
+  ctx.strokeStyle = INK; ctx.lineWidth = 7;
+  [-1, 1].forEach(side => {
+    ctx.save();
+    ctx.translate(side * 64, -126);
+    const tilt = mood === "scared" ? side * 0.22 : (mood === "stern" || mood === "writing" ? side * -0.10 : 0);
+    ctx.rotate(tilt);
+    ctx.beginPath();
+    ctx.moveTo(-54 * side, 4); ctx.lineTo(-6 * side, -16); ctx.lineTo(48 * side, -6);
+    ctx.lineTo(46 * side, 12); ctx.lineTo(-8 * side, 4); ctx.lineTo(-50 * side, 18); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  });
+
+  // --- 8. ANGULAR L-SHAPED NOSE ---
+  ctx.strokeStyle = INK; ctx.lineWidth = 7.5;
+  ctx.beginPath(); ctx.moveTo(-2, -62); ctx.lineTo(-16, -18); ctx.lineTo(14, -16); ctx.stroke();
+
+  // --- 9. SPEAKING LIP-SYNC MOUTH + TEETH + SPLIT MUSTACHE & SPEAR BEARD ---
+  const talkOpen = (role === "ltk" && (mood === "stern" || mood === "calm" || mood === "writing"))
+    ? (0.45 + 0.55 * Math.abs(Math.sin(t * 7.5))) : (mood === "cheer" || mood === "scared" ? 1.0 : 0.0);
+
+  if (talkOpen > 0.22) {
+    const mh = 34 + talkOpen * 26;
+    ctx.fillStyle = "#7D392E"; ctx.strokeStyle = INK; ctx.lineWidth = 7.5;
+    ctx.beginPath();
+    ctx.moveTo(-46, 26); ctx.quadraticCurveTo(0, 12, 46, 26);
+    ctx.bezierCurveTo(40, 26 + mh, -40, 26 + mh, -46, 26); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Upper white teeth strip
+    ctx.fillStyle = "#FAF6EE";
+    ctx.beginPath(); ctx.moveTo(-34, 28); ctx.quadraticCurveTo(0, 20, 34, 28); ctx.quadraticCurveTo(0, 44, -34, 28); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  } else {
+    ctx.strokeStyle = INK; ctx.lineWidth = 7.5;
+    ctx.beginPath(); ctx.moveTo(-32, 34); ctx.quadraticCurveTo(0, 42, 32, 34); ctx.stroke();
+  }
+
+  if (role === "ltk") {
+    // Pointed Spear Chin Beard with vertical sheen
+    ctx.fillStyle = "#968E88"; ctx.strokeStyle = INK; ctx.lineWidth = 8.5;
+    ctx.beginPath();
+    ctx.moveTo(-42, 74); ctx.quadraticCurveTo(-36, 146, 0, 214); ctx.quadraticCurveTo(36, 146, 42, 74);
+    ctx.quadraticCurveTo(0, 84, -42, 74); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.38)"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-12, 92); ctx.lineTo(-3, 178); ctx.moveTo(12, 92); ctx.lineTo(3, 178); ctx.stroke();
+
+    // Arching Split Mustache
+    ctx.fillStyle = "#9E9690"; ctx.strokeStyle = INK; ctx.lineWidth = 8.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 4);
+    ctx.bezierCurveTo(-48, 2, -82, 28, -90, 114); ctx.quadraticCurveTo(-66, 98, -56, 56);
+    ctx.quadraticCurveTo(-42, 26, 0, 26); ctx.quadraticCurveTo(42, 26, 56, 56);
+    ctx.quadraticCurveTo(66, 98, 90, 114); ctx.bezierCurveTo(82, 28, 48, 2, 0, 4); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawRibbon(text, yPos, prog, bg = PAL.redBright) {
+  if (prog <= 0) return;
+  const sc = easeOutBack(prog, 1.45);
+  ctx.save();
+  ctx.translate(W / 2, yPos);
+  ctx.rotate(-0.022);
+  ctx.scale(sc, sc);
+  ctx.font = "900 38px Arial";
+  const tw = ctx.measureText(text).width;
+  const bw = tw + 74, bh = 64;
+  ctx.fillStyle = "rgba(0,0,0,0.42)"; rr(-bw / 2 + 6, -bh / 2 + 8, bw, bh, 10); ctx.fill();
+  ctx.fillStyle = bg; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 5;
+  rr(-bw / 2, -bh / 2, bw, bh, 10); ctx.fill(); ctx.stroke();
+  drawText(text, 0, 2, "900 38px Arial", "#FFFFFF", PAL.ink, 6);
+  ctx.restore();
+}
+
+function drawWatermark() {
+  ctx.save();
+  ctx.fillStyle = "rgba(20, 16, 20, 0.75)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.88)";
+  ctx.lineWidth = 2.5;
+  rr(W - 246, 26, 214, 46, 12); ctx.fill(); ctx.stroke();
+  drawText("Góc Khám Phá", W - 139, 50, "bold 24px Arial", "#FFFFFF", "#111111", 3);
+  ctx.restore();
+}
+
+function drawVignetteAndDust(t, vigAlpha = 0.45) {
+  ctx.save();
+  DUST.forEach(d => {
+    const dx = ((d.x + d.vx * t) % W + W) % W;
+    const dy = ((d.y + d.vy * t) % H + H) % H;
+    const a = 0.16 + 0.24 * (0.5 + 0.5 * Math.sin(t * 2.2 + d.ph));
+    ctx.fillStyle = `rgba(255, 229, 153, ${a})`;
+    ctx.beginPath(); ctx.arc(dx, dy, d.r, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.restore();
+  const vig = ctx.createRadialGradient(W / 2, H / 2, 500, W / 2, H / 2, 1140);
+  vig.addColorStop(0, "rgba(0,0,0,0)");
+  vig.addColorStop(1, `rgba(12,8,16,${vigAlpha})`);
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// === SCENE 1: IMPERIAL DAY — 100,000 SONG ARMY + BIG GOLD COUNTER ===
+function drawScene1(localT, dur, t) {
+  const p = clamp(localT / dur);
+  // Sky gradient
+  const sky = ctx.createLinearGradient(0, 0, 0, 560);
+  sky.addColorStop(0, "#8CB4C7"); sky.addColorStop(1, "#E5DAC0");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+  // Soft distant mountains
+  ctx.fillStyle = "#7D938B"; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(0, 440);
+  ctx.quadraticCurveTo(280, 210, 580, 410); ctx.quadraticCurveTo(960, 170, 1340, 400);
+  ctx.quadraticCurveTo(1660, 220, W, 420); ctx.lineTo(W, 560); ctx.lineTo(0, 560); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // North Bank & Cloned Song Army rows (Signature Tôn Sĩ Nghị crowd!)
+  ctx.fillStyle = "#9D9171"; ctx.fillRect(0, 430, W, 210);
+  // Yellow Song flags
+  for (let fx = 160; fx <= 1760; fx += 240) {
+    const wave = Math.sin(t * 4 + fx) * 8;
+    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(fx, 460); ctx.lineTo(fx, 330); ctx.stroke();
+    ctx.fillStyle = PAL.gold;
+    ctx.beginPath(); ctx.moveTo(fx, 332); ctx.lineTo(fx + 76, 344 + wave * 0.4); ctx.lineTo(fx + 72, 392 + wave * 0.4); ctx.lineTo(fx, 386); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    drawText("宋", fx + 36, 362, "bold 26px Arial", PAL.redBright, "", 0);
+  }
+  // 4 dense rows of mini 2D Song soldiers
+  for (let row = 0; row < 4; row++) {
+    const ry = 465 + row * 38;
+    const step = 46 - row * 2;
+    for (let sx = 40 + (row % 2) * 20; sx < W - 40; sx += step) {
+      ctx.fillStyle = row % 2 === 0 ? "#3E5469" : "#4A6178";
+      ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2;
+      rr(sx - 12, ry, 24, 28, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = PAL.skin;
+      ctx.beginPath(); ctx.arc(sx, ry - 8, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#546373";
+      ctx.beginPath(); ctx.arc(sx, ry - 12, 11, Math.PI, 0); ctx.fill(); ctx.stroke();
+    }
+  }
+
+  // Nhu Nguyet River across middle
+  const rv = ctx.createLinearGradient(0, 620, 0, 810);
+  rv.addColorStop(0, "#5C8FA8"); rv.addColorStop(1, "#7BB0C7");
+  ctx.fillStyle = rv; ctx.fillRect(0, 620, W, 190);
+  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(0, 620); ctx.lineTo(W, 620); ctx.moveTo(0, 810); ctx.lineTo(W, 810); ctx.stroke();
+  // Animated river ripples
+  ctx.strokeStyle = "rgba(255,255,255,0.42)"; ctx.lineWidth = 3;
+  for (let i = 0; i < 14; i++) {
+    const rx = ((i * 170 + t * 40) % (W + 140)) - 70;
+    const ry = 655 + (i % 4) * 34;
+    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + 64, ry); ctx.stroke();
+  }
+
+  // South Bank foreground
+  ctx.fillStyle = PAL.grass; ctx.fillRect(0, 810, W, 270);
+
+  // Hero: Lý Thường Kiệt Chibi standing on South Bank looking across
+  const heroScale = lerp(1.55, 1.72, easeOutCubic(p));
+  drawChibi(440, 825, "ltk", heroScale, "stern", t);
+  drawChibi(1480, 855, "dv_soldier", 1.25, "stern", t);
+  drawChibi(1630, 865, "dv_soldier", 1.18, "stern", t);
+
+  // Animated Big Gold Counter "100.000" (Signature Tôn Sĩ Nghị Counter!)
+  if (localT >= 2.2) {
+    const cp = clamp((localT - 2.2) / 2.2);
+    const val = Math.round(100000 * easeOutCubic(cp));
+    const str = val.toLocaleString("de-DE"); // "100.000"
+    const sc = easeOutBack(clamp((localT - 2.2) / 0.35), 1.4);
+    ctx.save();
+    ctx.translate(W / 2 + 120, 215);
+    ctx.scale(sc, sc);
+    drawText(str, 0, 0, "900 124px Arial", PAL.goldBright, PAL.ink, 16);
+    drawText("QUÂN TỐNG TINH NHUỆ", 0, 74, "900 34px Arial", "#FFFFFF", PAL.ink, 7);
+    ctx.restore();
+  }
+
+  drawRibbon("MÙA XUÂN 1077 · SÔNG NHƯ NGUYỆT", H - 78, clamp((localT - 0.5) / 0.35), PAL.redBright);
+  drawVignetteAndDust(t, 0.32);
+}
+
+// === SCENE 2: DARK SPOTLIGHT — 3-LAYER DEFENSE CROSS-SECTION (Đào Duy Từ Infographic!) ===
+function drawScene2(localT, dur, t) {
+  ctx.fillStyle = PAL.bgDark; ctx.fillRect(0, 0, W, H);
+  const spot = ctx.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 780);
+  spot.addColorStop(0, "rgba(235, 188, 132, 0.28)");
+  spot.addColorStop(0.65, "rgba(65, 58, 95, 0.16)");
+  spot.addColorStop(1, "rgba(10, 8, 16, 0.85)");
+  ctx.fillStyle = spot; ctx.fillRect(0, 0, W, H);
+
+  drawText("PHÒNG TUYẾN SÔNG NHƯ NGUYỆT", W / 2, 112, "900 54px Arial", PAL.goldBright, PAL.ink, 10);
+  drawText("Mặt cắt phòng thủ ba lớp chặn đứng đại quân", W / 2, 166, "bold 26px Arial", "#DDCFAD", PAL.ink, 5);
+
+  const groundY = 740;
+  // Base earth cross-section slab
+  ctx.fillStyle = "#5A3D28"; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4.5;
+  ctx.fillRect(160, groundY, 1600, 145); ctx.strokeRect(160, groundY, 1600, 145);
+
+  // Layer 1: Stepped Earthen Rampart (Lũy đất cao)
+  const p1 = clamp((localT - 2.6) / 1.0);
+  if (p1 > 0) {
+    const sc = easeOutBack(p1, 1.2);
+    ctx.save();
+    ctx.translate(470, groundY);
+    ctx.scale(1, sc);
+    ctx.fillStyle = "#A17449"; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(-260, 0); ctx.lineTo(-190, -290); ctx.lineTo(130, -290); ctx.lineTo(220, 0); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Wooden palisade on top
+    for (let px = -165; px <= 105; px += 34) {
+      ctx.fillStyle = "#7A4D37"; rr(px, -370, 24, 85, 4); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+    if (p1 > 0.65) {
+      drawChibi(450, groundY - 392, "dv_soldier", 0.86, "stern", t);
+      drawText("1. LŨY ĐẤT CAO", 470, 285, "900 32px Arial", PAL.goldBright, PAL.ink, 7);
+    }
+  }
+
+  // Layer 2: Deep Moat (Hào sâu)
+  const p2 = clamp((localT - 5.2) / 0.9);
+  if (p2 > 0) {
+    ctx.save();
+    ctx.fillStyle = "#2E212B"; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(710, groundY); ctx.lineTo(770, groundY + 110 * p2); ctx.lineTo(1060, groundY + 110 * p2); ctx.lineTo(1120, groundY); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Water fill inside moat
+    ctx.fillStyle = "#5B95B0";
+    ctx.beginPath();
+    ctx.moveTo(735, groundY + 35); ctx.lineTo(772, groundY + 108 * p2); ctx.lineTo(1058, groundY + 108 * p2); ctx.lineTo(1095, groundY + 35); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+    drawText("2. HÀO SÂU", 915, 595, "900 32px Arial", "#9AD4F0", PAL.ink, 7);
+  }
+
+  // Layer 3: Sharp Bamboo Stakes + River edge (Cọc tre vát nhọn)
+  const p3 = clamp((localT - 7.4) / 1.0);
+  if (p3 > 0) {
+    // River water right side
+    ctx.fillStyle = "#5B95B0"; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4;
+    ctx.fillRect(1140, groundY - 45, 620, 45); ctx.strokeRect(1140, groundY - 45, 620, 45);
+    const nStakes = Math.min(9, Math.ceil(p3 * 9));
+    for (let i = 0; i < nStakes; i++) {
+      const sx = 1175 + i * 58;
+      ctx.save();
+      ctx.translate(sx, groundY);
+      ctx.rotate(0.28);
+      ctx.fillStyle = "#D4B16A"; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-7, -155); ctx.lineTo(0, -185); ctx.lineTo(8, -155); ctx.lineTo(10, 0); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    drawText("3. CỌC TRE VÁT NHỌN", 1425, 485, "900 32px Arial", "#F4D35E", PAL.ink, 7);
+  }
+
+  drawRibbon("PHÒNG TUYẾN 3 LỚP · DÀI HÀNG CHỤC CÂY SỐ", H - 78, clamp((localT - 0.5) / 0.35), PAL.redBright);
+  drawVignetteAndDust(t, 0.45);
+}
+
+// === SCENE 3: 2D TACTICAL BATTLE MAP (Sông Cầu style from Tôn Sĩ Nghị!) ===
+function drawScene3(localT, dur, t) {
+  const g = ctx.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, 1120);
+  g.addColorStop(0, "#EFE5CA"); g.addColorStop(1, "#C5B08A");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  // Horizontal winding river Nhu Nguyet
+  ctx.fillStyle = PAL.sky; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(0, 445); ctx.bezierCurveTo(480, 395, 960, 515, 1440, 445); ctx.lineTo(W, 455);
+  ctx.lineTo(W, 625); ctx.bezierCurveTo(1440, 610, 960, 680, 480, 565); ctx.lineTo(0, 610); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  drawText("SÔNG NHƯ NGUYỆT", W / 2, 555, "900 40px Arial", "#1E3A4A", "#EAF4F8", 5);
+
+  // North Bank Song Camp badge
+  ctx.fillStyle = PAL.redBright; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4.5;
+  rr(610, 175, 700, 92, 46); ctx.fill(); ctx.stroke();
+  drawText("BỜ BẮC · 10 VẠN QUÂN TỐNG", 960, 222, "900 38px Arial", "#FFFFFF", PAL.ink, 5);
+
+  // South Bank Dai Viet Rampart badge
+  ctx.strokeStyle = "#2E7D32"; ctx.lineWidth = 10; ctx.setLineDash([24, 14]);
+  ctx.beginPath(); ctx.moveTo(160, 695); ctx.lineTo(1760, 695); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#2E7D32"; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4.5;
+  rr(590, 745, 740, 90, 45); ctx.fill(); ctx.stroke();
+  drawText("BỜ NAM · PHÒNG TUYẾN ĐẠI VIỆT", 960, 791, "900 36px Arial", "#FFFFFF", PAL.ink, 5);
+
+  // Animated Pontoon Bridge Attack Arrows -> Blocked by Red X
+  const pAtk = clamp((localT - 0.8) / 2.2);
+  [540, 1380].forEach(bx => {
+    const y2 = lerp(280, 670, easeOutCubic(pAtk));
+    // Wooden bridge planks
+    ctx.fillStyle = "#A17449"; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 3.5;
+    ctx.fillRect(bx - 24, 440, 48, Math.max(0, Math.min(220, y2 - 440)));
+    ctx.strokeRect(bx - 24, 440, 48, Math.max(0, Math.min(220, y2 - 440)));
+    // Red attack arrow
+    ctx.strokeStyle = PAL.redBright; ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.moveTo(bx, 280); ctx.lineTo(bx, y2); ctx.stroke();
+
+    if (localT >= 3.4) {
+      const xp = easeOutBack(clamp((localT - 3.4) / 0.35), 1.6);
+      ctx.save(); ctx.translate(bx, 665); ctx.scale(xp, xp);
+      ctx.strokeStyle = PAL.ink; ctx.lineWidth = 20;
+      ctx.beginPath(); ctx.moveTo(-42, -42); ctx.lineTo(42, 42); ctx.moveTo(42, -42); ctx.lineTo(-42, 42); ctx.stroke();
+      ctx.strokeStyle = "#E03131"; ctx.lineWidth = 11;
+      ctx.beginPath(); ctx.moveTo(-42, -42); ctx.lineTo(42, 42); ctx.moveTo(42, -42); ctx.lineTo(-42, 42); ctx.stroke();
+      ctx.restore();
+    }
+  });
+
+  if (localT >= 5.2) {
+    const bp = easeOutBack(clamp((localT - 5.2) / 0.35), 1.5);
+    ctx.save(); ctx.translate(W / 2, 355); ctx.rotate(0.03); ctx.scale(bp, bp);
+    ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 5;
+    rr(-230, -34, 460, 68, 12); ctx.fill(); ctx.stroke();
+    drawText("MẮC KẸT BÊN BỜ BẮC", 0, 2, "900 34px Arial", PAL.redBright, "", 0);
+    ctx.restore();
+  }
+
+  drawRibbon("CẦU PHAO BỊ CHẶN ĐỨNG", H - 78, clamp((localT - 0.5) / 0.35), PAL.redBright);
+  drawVignetteAndDust(t, 0.30);
+}
+
+// === SCENE 4: PALACE LANTERN NIGHT TEMPLE — CLOSE-UP CHIBI + SMOOTH PUSH-IN ===
+function drawScene4(localT, dur, t) {
+  const p = clamp(localT / dur);
+  const zoom = lerp(1.0, 1.22, easeOutCubic(p));
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-W / 2, -H / 2);
+
+  // Dark wooden temple interior
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#24161D"); bg.addColorStop(1, "#3E2321");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // Red temple pillars
+  [210, 560, 1360, 1710].forEach(px => {
+    ctx.fillStyle = PAL.pillar; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4;
+    ctx.fillRect(px - 42, 0, 84, H); ctx.strokeRect(px - 42, 0, 84, H);
+    ctx.fillStyle = PAL.pillarLight; ctx.fillRect(px - 26, 0, 16, H);
+  });
+
+  // Back lattice window with cool night moon
+  ctx.fillStyle = "#1E2B42"; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 5;
+  ctx.fillRect(680, 130, 560, 360); ctx.strokeRect(680, 130, 560, 360);
+  ctx.fillStyle = "#F5EED6";
+  ctx.beginPath(); ctx.arc(1120, 230, 52, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#3A221D"; ctx.lineWidth = 6;
+  for (let wx = 790; wx < 1240; wx += 110) { ctx.beginPath(); ctx.moveTo(wx, 130); ctx.lineTo(wx, 490); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(680, 310); ctx.lineTo(1240, 310); ctx.stroke();
+
+  // Warm Hanging Lanterns
+  [390, 1530].forEach((lx, i) => {
+    const sw = Math.sin(t * 1.6 + i * 2) * 5;
+    const lg = ctx.createRadialGradient(lx + sw, 200, 12, lx + sw, 200, 220);
+    lg.addColorStop(0, "rgba(255,229,153,0.68)"); lg.addColorStop(1, "rgba(255,229,153,0)");
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx + sw, 200, 220, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = PAL.lantern; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.ellipse(lx + sw, 200, 44, 38, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  });
+
+  // Hero: Lý Thường Kiệt Chibi writing at wooden desk
+  drawChibi(W / 2, 620, "ltk", 2.35, "writing", t);
+
+  // Wooden desk foreground + scroll + candle
+  ctx.fillStyle = "#6B4128"; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 5;
+  ctx.fillRect(0, 745, W, 335); ctx.strokeRect(0, 745, W, 335);
+  // Open parchment scroll on desk
+  ctx.fillStyle = PAL.parchmentBright;
+  rr(660, 775, 600, 155, 10); ctx.fill(); ctx.stroke();
+  drawText("南 國 山 河", 960, 852, "900 56px Arial", "#2A1E1A", "", 0);
+  // Glowing candle right side of desk
+  ctx.fillStyle = "#F5E9CE"; rr(1380, 675, 34, 85, 6); ctx.fill(); ctx.stroke();
+  const cg = ctx.createRadialGradient(1397, 650, 8, 1397, 650, 160);
+  cg.addColorStop(0, "rgba(255,220,120,0.8)"); cg.addColorStop(1, "rgba(255,220,120,0)");
+  ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(1397, 650, 160, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#FFE57F";
+  ctx.beginPath(); ctx.ellipse(1397, 652, 12, 22 + Math.sin(t * 14) * 3, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.restore();
+  drawRibbon("ĐỀN TRƯƠNG HỐNG · BỐN CÂU THƠ", H - 78, clamp((localT - 0.5) / 0.35), PAL.redBright);
+  drawVignetteAndDust(t, 0.52);
+}
+
+// === SCENE 5: DARK SPOTLIGHT + SUNBURST HALO "NAM QUỐC SƠN HÀ" ===
+function drawScene5(localT, dur, t) {
+  ctx.fillStyle = "#1B1222"; ctx.fillRect(0, 0, W, H);
+
+  // Rotating Golden Sunburst Halo (Signature Tôn Sĩ Nghị Emperor Halo!)
+  ctx.save();
+  ctx.translate(W / 2, 340);
+  ctx.rotate(t * 0.18);
+  for (let i = 0; i < 16; i++) {
+    ctx.rotate(Math.PI / 8);
+    const rg = ctx.createLinearGradient(0, 0, 0, -680);
+    rg.addColorStop(0, "rgba(244, 211, 94, 0.38)");
+    rg.addColorStop(1, "rgba(244, 211, 94, 0)");
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(-75, -680); ctx.lineTo(75, -680); ctx.lineTo(18, 0); ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Expanding golden sound-wave rings from poem
+  for (let k = 0; k < 3; k++) {
+    const rp = ((t * 0.55 + k * 0.33) % 1);
+    ctx.strokeStyle = `rgba(244, 211, 94, ${(1 - rp) * 0.55})`;
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(W / 2, 340, 120 + rp * 560, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // Grand 2-tier Gold Title
+  const tp = easeOutBack(clamp(localT / 0.45), 1.4);
+  ctx.save(); ctx.translate(W / 2, 235); ctx.scale(tp, tp);
+  drawText("NAM QUỐC SƠN HÀ", 0, 0, "900 104px Arial", PAL.goldBright, PAL.ink, 16);
+  drawText("SÔNG NÚI NƯỚC NAM VUA NAM Ở", 0, 78, "900 36px Arial", "#FFFFFF", PAL.ink, 7);
+  ctx.restore();
+
+  // Left: Cheering Dai Viet Soldiers | Right: Shaking Scared Song Soldiers
+  ctx.fillStyle = "#2E222B"; ctx.fillRect(0, 790, W, 290);
+  drawChibi(300, 755, "dv_soldier", 1.55, "cheer", t);
+  drawChibi(520, 770, "dv_soldier", 1.48, "cheer", t);
+  drawChibi(1400, 770, "song_soldier", 1.48, "scared", t);
+  drawChibi(1620, 755, "song_soldier", 1.55, "scared", t);
+
+  if (localT >= 3.6) {
+    drawText("KHÍ THẾ BỪNG BỪNG", 410, 560, "900 34px Arial", "#9CF09C", PAL.ink, 7);
+    drawText("RÚNG ĐỘNG · MẤT Ý CHÍ", 1510, 560, "900 34px Arial", "#FF8A7A", PAL.ink, 7);
+  }
+
+  drawRibbon("BẢN TUYÊN NGÔN ĐỘC LẬP ĐẦU TIÊN", H - 78, clamp((localT - 0.6) / 0.35), PAL.redBright);
+  drawVignetteAndDust(t, 0.42);
+}
+
+// === SCENE 6: WARM DAWN FINALE + RED CALENDAR "900+ NĂM" + CTA ===
+function drawScene6(localT, dur, t) {
+  const p = clamp(localT / dur);
+  // Warm golden dawn sky (Đào Duy Từ Warm Sunset/Dawn palette!)
+  const sky = ctx.createLinearGradient(0, 0, 0, 620);
+  sky.addColorStop(0, "#A17449"); sky.addColorStop(0.55, "#C3925F"); sky.addColorStop(1, "#F3E9D1");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+  // Glowing rising sun
+  const sg = ctx.createRadialGradient(W / 2, 410, 40, W / 2, 410, 340);
+  sg.addColorStop(0, "rgba(255,245,200,0.95)"); sg.addColorStop(0.4, "rgba(244,211,94,0.45)"); sg.addColorStop(1, "rgba(244,211,94,0)");
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(W / 2, 410, 340, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#FFF5D6"; ctx.beginPath(); ctx.arc(W / 2, 410, 88, 0, Math.PI * 2); ctx.fill();
+
+  // Peaceful hills & golden river
+  ctx.fillStyle = "#7A5B43"; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(0, 560); ctx.quadraticCurveTo(460, 420, 960, 540);
+  ctx.quadraticCurveTo(1480, 430, W, 550); ctx.lineTo(W, 650); ctx.lineTo(0, 650); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  const rv = ctx.createLinearGradient(0, 630, 0, 840);
+  rv.addColorStop(0, "#C99F6D"); rv.addColorStop(1, "#8CA7B5");
+  ctx.fillStyle = rv; ctx.fillRect(0, 630, W, 210);
+  ctx.fillStyle = "#6B7844"; ctx.fillRect(0, 830, W, 250);
+
+  // Lý Thường Kiệt standing calm on bank
+  drawChibi(540, 745, "ltk", lerp(1.95, 2.08, easeOutCubic(p)), "calm", t);
+
+  // Signature Tear-Off Red Calendar Badge "900+ NĂM"
+  if (localT >= 3.2) {
+    const cp = easeOutBack(clamp((localT - 3.2) / 0.4), 1.5);
+    ctx.save();
+    ctx.translate(1380, 430);
+    ctx.rotate(0.03);
+    ctx.scale(cp, cp);
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; rr(-175 + 10, -185 + 12, 350, 370, 22); ctx.fill();
+    ctx.fillStyle = "#F8F4EA"; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 6;
+    rr(-175, -185, 350, 370, 22); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = PAL.redBright;
+    rr(-175, -185, 350, 95, 20); ctx.fill(); ctx.stroke();
+    drawText("LỊCH SỬ ĐẠI VIỆT", 0, -138, "900 30px Arial", "#FFFFFF", PAL.ink, 4);
+    drawText("900+", 0, 12, "900 116px Arial", PAL.redBright, PAL.ink, 6);
+    drawText("NĂM VẪN CÒN MÃI", 0, 122, "900 28px Arial", PAL.ink, "", 0);
+    ctx.restore();
+  }
+
+  const ribTxt = localT >= 9.5 ? "CHIẾN LŨY HAY LÒNG NGƯỜI? · BÌNH LUẬN NHÉ!" : "LÝ THƯỜNG KIỆT · BẤT TỬ CÙNG NON SÔNG";
+  drawRibbon(ribTxt, H - 78, clamp((localT - 0.5) / 0.35), PAL.redBright);
+  drawVignetteAndDust(t, 0.34);
+}
+
+// === MAIN SEEK ENTRY ===
+window.__seekTo = function(t) {
+  const S = window.__TIMINGS.shots;
+  let idx = S.findIndex(s => t >= s.shot_start && t < s.shot_end);
+  if (idx < 0) idx = S.length - 1;
+  const sh = S[idx];
+  const localT = Math.max(0, t - sh.shot_start);
+  const dur = Math.max(0.1, sh.shot_end - sh.shot_start);
+
+  ctx.clearRect(0, 0, W, H);
+  if (idx === 0) drawScene1(localT, dur, t);
+  else if (idx === 1) drawScene2(localT, dur, t);
+  else if (idx === 2) drawScene3(localT, dur, t);
+  else if (idx === 3) drawScene4(localT, dur, t);
+  else if (idx === 4) drawScene5(localT, dur, t);
+  else drawScene6(localT, dur, t);
+
+  drawWatermark();
+};
+
+window.__seekTo(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+renders/*.mp4
+audio/*.wav
+lib/three.module.js
